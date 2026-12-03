@@ -1,3 +1,4 @@
+
 import { pointOnFeature } from '@turf/point-on-feature'
 import './style.css'
 import 'leaflet/dist/leaflet.css'
@@ -46,7 +47,11 @@ let districtData = { districts: {} }
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, character => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#039;'
   })[character])
 }
 
@@ -78,14 +83,20 @@ function renderDistrictInfo(area) {
   `
 }
 
-fetch('/data/districts.json')
+// دریافت اطلاعات مناطق
+fetch(`${import.meta.env.BASE_URL}data/districts.json`)
   .then(response => {
     if (!response.ok) throw new Error('فایل اطلاعات مناطق پیدا نشد')
     return response.json()
   })
-  .then(data => { districtData = data })
-  .catch(error => console.error('خطا در دریافت اطلاعات مناطق:', error))
+  .then(data => {
+    districtData = data
+  })
+  .catch(error => {
+    console.error('خطا در دریافت اطلاعات مناطق:', error)
+  })
 
+// ایجاد نقشه
 const map = L.map('map', { scrollWheelZoom: false })
 
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -95,7 +106,8 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
 let selectedLayer = null
 let districtsLayer = null
 
-fetch('/tehran-areas-22-polygon.geojson')
+// دریافت فایل نقشه مناطق تهران
+fetch(`${import.meta.env.BASE_URL}tehran-areas-22-polygon.geojson`)
   .then(response => {
     if (!response.ok) throw new Error('فایل نقشه پیدا نشد')
     return response.json()
@@ -108,12 +120,17 @@ fetch('/tehran-areas-22-polygon.geojson')
         fillColor: '#16806b',
         fillOpacity: 0.65
       },
+
       onEachFeature: (feature, layer) => {
         const area = Number(feature.properties.area)
         const name = `منطقه ${persianNumber(area)} تهران`
+
         const centerPoint = pointOnFeature(feature)
         const [lng, lat] = centerPoint.geometry.coordinates
-        const labelOffset = area === 20 ? L.point(12, 0) : L.point(0, 0)
+
+        const labelOffset = area === 20
+          ? L.point(12, 0)
+          : L.point(0, 0)
 
         layer.bindTooltip(persianNumber(area), {
           permanent: true,
@@ -122,6 +139,7 @@ fetch('/tehran-areas-22-polygon.geojson')
           opacity: 1,
           offset: labelOffset
         })
+
         layer.openTooltip([lat, lng])
         layer.bindPopup(name)
 
@@ -133,31 +151,42 @@ fetch('/tehran-areas-22-polygon.geojson')
           if (selectedLayer === layer) {
             districtsLayer.resetStyle(layer)
             selectedLayer = null
+
             infoPanel.innerHTML = `
               <div class="empty-icon">⌖</div>
               <h3>منطقه‌ای انتخاب نشده است</h3>
               <p>برای مشاهده اطلاعات، روی یکی از مناطق کلیک کنید.</p>
             `
+
             return
           }
 
           selectedLayer = layer
+
           layer.setStyle({
             color: '#d8b66a',
             weight: 4,
             fillColor: '#d8b66a',
             fillOpacity: 0.85
           })
+
           renderDistrictInfo(area)
-          infoPanel.scrollIntoView({ behavior: 'smooth', block: 'start' })
+
+          infoPanel.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start'
+          })
         })
       }
     }).addTo(map)
 
-    map.fitBounds(districtsLayer.getBounds(), { padding: [20, 20] })
+    map.fitBounds(districtsLayer.getBounds(), {
+      padding: [20, 20]
+    })
   })
   .catch(error => {
-    console.error(error)
+    console.error('خطا در بارگذاری نقشه:', error)
+
     document.querySelector('#map').innerHTML =
       'خطا در بارگذاری نقشه. فایل GeoJSON را بررسی کنید.'
   })
